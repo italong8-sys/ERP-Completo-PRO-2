@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP ULTRA MASTER PRO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+:root{
+  --bg:#0f172a;
+  --card:#020617;
+  --text:#e2e8f0;
+  --accent:#38bdf8;
+  --danger:#f87171;
+}
+.light{
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --text:#020617;
+}
+
+*{box-sizing:border-box}
+body { font-family:'Segoe UI'; margin:0; background:var(--bg); color:var(--text); }
+
+header {
+  background:#020617;
+  padding:10px 12px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+header .left{font-weight:600}
+.user-info{font-size:14px; opacity:.9}
+.config-btn{cursor:pointer; font-size:20px}
+
+.top-support{ text-align:center; padding:12px }
+.neon-btn{
+  background:#22c55e; color:#020617;
+  padding:12px 16px; border-radius:12px; border:none; cursor:pointer;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 10px #22c55e}
+  50%{box-shadow:0 0 40px #22c55e}
+  100%{box-shadow:0 0 10px #22c55e}
+}
+
+.menu { display:flex; flex-wrap:wrap; gap:10px; padding:10px; background:#020617; }
+.menu button { flex:1; background:var(--accent); }
+
+.container { padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.card { background:var(--card); padding:15px; border-radius:12px; box-shadow:0 0 10px rgba(56,189,248,.2); }
+
+label { font-size:13px; display:block; margin-top:6px; opacity:.85 }
+
+input, select, button {
+  width:100%; padding:9px; margin-top:4px;
+  border-radius:8px; border:none;
+}
+button { cursor:pointer; }
+
+table { width:100%; border-collapse:collapse; margin-top:10px }
+th, td { border:1px solid rgba(148,163,184,.25); padding:8px; text-align:center }
+
+.hidden { display:none; }
+
+.alerta{ color:var(--danger); font-weight:600; margin-top:6px }
+
+footer { text-align:center; padding:15px; opacity:.7 }
+
+@media(max-width:900px){
+  .container{ grid-template-columns:1fr }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="left">ERP ULTRA MASTER PRO 🚀</div>
+  <div class="user-info" id="usuarioTopo"></div>
+  <div class="config-btn" title="Configurações" onclick="abrirConfig()">⚙️</div>
+</header>
+
+<!-- LOGIN -->
+<div id="login" class="container">
+  <div class="card">
+    <h3 id="modoTitulo">Login</h3>
+
+    <label>Usuário</label>
+    <input id="user" placeholder="Digite seu usuário">
+
+    <label>Senha</label>
+    <input id="pass" type="password" placeholder="Digite sua senha">
+
+    <label><input type="checkbox" onclick="toggleSenha()"> Mostrar senha</label>
+
+    <button onclick="acessar()">Entrar / Cadastrar</button>
+    <p onclick="toggleModo()" style="cursor:pointer;color:var(--accent)">Alternar Login/Cadastro</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+  <div class="top-support">
+    <a href="https://mpago.la/33gLBCv" target="_blank">
+      <button class="neon-btn">💚 Apoie o Projeto via Mercado Pago</button>
+    </a>
+  </div>
+
+  <div class="menu">
+    <button onclick="mostrar('estoque')">Estoque</button>
+    <button onclick="mostrar('pedidos')">Pedidos</button>
+    <button onclick="mostrar('fornecedores')">Fornecedores</button>
+    <button onclick="mostrar('nota')">Nota Fiscal</button>
+    <button onclick="logout()">Sair</button>
+  </div>
+
+  <!-- ESTOQUE -->
+  <div id="estoque" class="container hidden">
+
+    <div class="card">
+      <h3>Cadastro de Material</h3>
+
+      <label>Nome do Produto</label>
+      <input id="nome">
+
+      <label>Quantidade Inicial</label>
+      <input id="qtd" type="number">
+
+      <label>Código de Barras</label>
+      <input id="codigo">
+
+      <button onclick="abrirScanner()">📷 Ler Código de Barras</button>
+      <button onclick="addMaterial()">Cadastrar</button>
+
+      <div id="novoMaterial" class="hidden">
+        <h4>Novo Material</h4>
+        <label>Nome</label>
+        <input id="novoNome">
+        <label>Quantidade</label>
+        <input id="novoQtd" type="number">
+        <button onclick="confirmarNovo()">Confirmar Cadastro</button>
+      </div>
+
+      <div id="alertas"></div>
+    </div>
+
+    <div class="card">
+      <h3>Movimentação</h3>
+
+      <label>Produto</label>
+      <select id="mat"></select>
+
+      <label>Tipo</label>
+      <select id="tipo" onchange="toggleData()">
+        <option value="entrada">Entrada</option>
+        <option value="saida">Saída</option>
+      </select>
+
+      <label>Quantidade</label>
+      <input id="qtdMov" type="number">
+
+      <div id="boxData" class="hidden">
+        <label>Data da Saída</label>
+        <input id="dataSaida" type="date">
+      </div>
+
+      <button onclick="mov()">Registrar</button>
+    </div>
+
+    <div class="card">
+      <h3>Estoque Atual</h3>
+      <table>
+        <thead><tr><th>Produto</th><th>Qtd</th><th>Ação</th></tr></thead>
+        <tbody id="tab"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Análise por Período</h3>
+
+      <label>Data Inicial</label>
+      <input type="date" id="dataInicio">
+
+      <label>Data Final</label>
+      <input type="date" id="dataFim">
+
+      <button onclick="filtrarPeriodo()">Gerar</button>
+      <canvas id="grafico"></canvas>
+    </div>
+
+    <div id="scannerBox" class="card hidden">
+      <h3>Scanner</h3>
+      <div id="reader"></div>
+    </div>
+
+  </div>
+
+  <!-- PEDIDOS -->
+  <div id="pedidos" class="container hidden">
+    <div class="card">
+      <h3>Pedidos</h3>
+
+      <label>Produto</label>
+      <input id="p_nome">
+
+      <label>Quantidade</label>
+      <input id="p_qtd" type="number">
+
+      <label>Responsável</label>
+      <input id="p_resp">
+
+      <label>Data</label>
+      <input id="p_data" type="date">
+
+      <button onclick="addPedido()">Salvar</button>
+      <ul id="listaPedidos"></ul>
+    </div>
+  </div>
+
+  <!-- FORNECEDORES -->
+  <div id="fornecedores" class="container hidden">
+    <div class="card">
+      <h3>Fornecedores</h3>
+
+      <label>Nome</label>
+      <input id="f_nome">
+
+      <label>Telefone</label>
+      <input id="f_tel">
+
+      <label>Email</label>
+      <input id="f_email">
+
+      <button onclick="addFornecedor()">Adicionar</button>
+      <ul id="listaFornecedores"></ul>
+    </div>
+  </div>
+
+  <!-- NOTA -->
+  <div id="nota" class="container hidden">
+    <div class="card">
+      <h3>Entrada de Nota Fiscal</h3>
+
+      <label>Data da Nota</label>
+      <input id="dataNota" type="date">
+
+      <div id="itensNota"></div>
+
+      <button onclick="addItem()">➕ Adicionar Produto</button>
+
+      <label>Valor Final</label>
+      <input id="valorFinal" readonly>
+
+      <button onclick="calcularTotal()">Calcular</button>
+      <button onclick="salvarNota()">Salvar Nota</button>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="config" class="container hidden">
+    <div class="card">
+      <h3>Configurações</h3>
+
+      <button onclick="trocarTema()">🌗 Alternar Tema</button>
+
+      <h4>Alterar Senha (simulação SMS)</h4>
+      <input id="novaSenha" placeholder="Nova senha">
+      <button onclick="enviarSMS()">Enviar código SMS</button>
+
+      <input id="codigoSMS" placeholder="Código recebido">
+      <button onclick="confirmarSenha()">Confirmar alteração</button>
+    </div>
+  </div>
+
+</div>
+
+<footer> Criado por ©Italo Dos Anjos em 2026 </footer>
+
+<script>
+// ===== LOGIN / USUÁRIOS =====
+let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+let modoLogin = true;
+
+function toggleModo(){
+  modoLogin = !modoLogin;
+  modoTitulo.innerText = modoLogin ? "Login" : "Cadastro";
+}
+
+function toggleSenha(){
+  pass.type = pass.type === "password" ? "text" : "password";
+}
+
+function acessar(){
+  const u = user.value.trim();
+  const p = pass.value;
+
+  if(!u || !p) return alert("Preencha usuário e senha");
+
+  if(modoLogin){
+    const ok = usuarios.find(x => x.user === u && x.pass === p);
+    if(ok){
+      localStorage.setItem('logado', u);
+      iniciar();
+    } else {
+      alert("Login inválido");
+    }
+  } else {
+    if(usuarios.some(x=>x.user===u)) return alert("Usuário já existe");
+    usuarios.push({user:u, pass:p});
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    alert("Usuário criado com sucesso");
+  }
+}
+
+function iniciar(){
+  login.style.display="none";
+  app.classList.remove("hidden");
+  usuarioTopo.innerText = "👤 " + localStorage.getItem('logado');
+  mostrar('estoque');
+}
+
+if(localStorage.getItem('logado')) iniciar();
+
+function logout(){
+  localStorage.removeItem('logado');
+  location.reload();
+}
+
+// ===== MENU =====
+function mostrar(sec){
+  stopScanner();
+  document.querySelectorAll('#app .container').forEach(e=>e.classList.add('hidden'));
+  document.getElementById(sec).classList.remove('hidden');
+  atualizar();
+}
+
+// ===== DADOS =====
+let estoque = JSON.parse(localStorage.getItem('estoque')) || [];
+let pedidos = JSON.parse(localStorage.getItem('pedidos')) || [];
+let fornecedores = JSON.parse(localStorage.getItem('fornecedores')) || [];
+let historico = JSON.parse(localStorage.getItem('historico')) || {};
+let itensNota = [];
+let chart;
+
+// ===== SALVAR =====
+function salvar(){
+  localStorage.setItem('estoque', JSON.stringify(estoque));
+  localStorage.setItem('pedidos', JSON.stringify(pedidos));
+  localStorage.setItem('fornecedores', JSON.stringify(fornecedores));
+  localStorage.setItem('historico', JSON.stringify(historico));
+}
+
+// ===== ATUALIZAR =====
+function atualizar(){
+  if(typeof mat !== 'undefined') mat.innerHTML='';
+  if(typeof tab !== 'undefined') tab.innerHTML='';
+  if(typeof alertas !== 'undefined') alertas.innerHTML='';
+
+  estoque.forEach((e,i)=>{
+    if(typeof mat !== 'undefined') mat.innerHTML += `<option value="${i}">${e.nome}</option>`;
+    if(typeof tab !== 'undefined'){
+      tab.innerHTML += `<tr>
+        <td>${e.nome}</td>
+        <td>${e.qtd}</td>
+        <td><button onclick="excluir(${i})">Excluir</button></td>
+      </tr>`;
+    }
+    if(e.qtd < 5 && typeof alertas !== 'undefined'){
+      alertas.innerHTML += `<div class="alerta">⚠ Estoque baixo: ${e.nome}</div>`;
+    }
+  });
+
+  if(typeof listaPedidos !== 'undefined'){
+    listaPedidos.innerHTML='';
+    pedidos.forEach(p=>{
+      listaPedidos.innerHTML += `<li>${p.nome} | ${p.qtd} | ${p.resp} | ${p.data}</li>`;
+    });
+  }
+
+  if(typeof listaFornecedores !== 'undefined'){
+    listaFornecedores.innerHTML='';
+    fornecedores.forEach(f=>{
+      listaFornecedores.innerHTML += `<li>${f.nome} | ${f.tel} | ${f.email}</li>`;
+    });
+  }
+}
+
+// ===== ESTOQUE =====
+function addMaterial(){
+  if(!nome.value) return alert("Informe nome");
+  estoque.push({nome:nome.value, qtd:+qtd.value, codigo:codigo.value});
+  salvar(); atualizar();
+}
+
+function excluir(i){
+  estoque.splice(i,1);
+  salvar(); atualizar();
+}
+
+function toggleData(){
+  boxData.classList.toggle('hidden', tipo.value !== 'saida');
+}
+
+function mov(){
+  let i = mat.value;
+  let q = +qtdMov.value;
+
+  if(tipo.value === 'saida'){
+    if(!dataSaida.value) return alert("Informe data");
+    if(estoque[i].qtd < q) return alert("Estoque insuficiente");
+
+    estoque[i].qtd -= q;
+
+    if(!historico[estoque[i].nome]) historico[estoque[i].nome] = [];
+    historico[estoque[i].nome].push({qtd:q, data:dataSaida.value});
+  } else {
+    estoque[i].qtd += q;
+  }
+
+  salvar(); atualizar();
+}
+
+// ===== GRÁFICO =====
+function filtrarPeriodo(){
+  let inicio = new Date(dataInicio.value);
+  let fim = new Date(dataFim.value);
+  let res = {};
+
+  for(let p in historico){
+    historico[p].forEach(r=>{
+      let d = new Date(r.data);
+      if(d >= inicio && d <= fim){
+        res[p] = (res[p] || 0) + r.qtd;
+      }
+    });
+  }
+
+  if(chart) chart.destroy();
+
+  chart = new Chart(grafico,{
+    type:'bar',
+    data:{
+      labels:Object.keys(res),
+      datasets:[{data:Object.values(res)}]
+    }
+  });
+}
+
+// ===== PEDIDOS =====
+function addPedido(){
+  pedidos.push({nome:p_nome.value, qtd:p_qtd.value, resp:p_resp.value, data:p_data.value});
+  salvar(); atualizar();
+}
+
+// ===== FORNECEDORES =====
+function addFornecedor(){
+  fornecedores.push({nome:f_nome.value, tel:f_tel.value, email:f_email.value});
+  salvar(); atualizar();
+}
+
+// ===== NOTA =====
+function addItem(){
+  itensNota.push({nome:"", qtd:0, valor:0, codigo:""});
+  renderItens();
+}
+
+function renderItens(){
+  let html="";
+  itensNota.forEach((i,index)=>{
+    html+=`
+    <hr>
+    <label>Produto</label>
+    <input onchange="itensNota[${index}].nome=this.value">
+
+    <label>Quantidade</label>
+    <input type="number" onchange="itensNota[${index}].qtd=this.value">
+
+    <label>Valor Unitário</label>
+    <input type="number" onchange="itensNota[${index}].valor=this.value">
+
+    <label>Código de Barras</label>
+    <input onchange="itensNota[${index}].codigo=this.value">
+    `;
+  });
+  document.getElementById("itensNota").innerHTML = html;
+}
+
+function calcularTotal(){
+  let total = itensNota.reduce((s,i)=> s + (i.qtd * i.valor), 0);
+  valorFinal.value = total.toFixed(2);
+}
+
+function salvarNota(){
+  if(!dataNota.value) return alert("Informe data");
+
+  itensNota.forEach(i=>{
+    let prod = estoque.find(e=>e.nome===i.nome);
+    if(prod) prod.qtd += +i.qtd;
+    else estoque.push({nome:i.nome, qtd:+i.qtd, codigo:i.codigo});
+  });
+
+  salvar(); atualizar();
+  alert("Nota registrada");
+
+  itensNota=[]; renderItens();
+  valorFinal.value="";
+  dataNota.value="";
+}
+
+// ===== SCANNER =====
+let scanner;
+
+function abrirScanner(){
+  scannerBox.classList.remove("hidden");
+  scanner = new Html5Qrcode("reader");
+
+  scanner.start({facingMode:"environment"},{fps:10},code=>{
+    codigo.value = code;
+
+    let prod = estoque.find(e=>e.codigo === code);
+
+    if(prod){
+      nome.value = prod.nome;
+      alert("Produto encontrado");
+    } else {
+      if(confirm("Deseja cadastrar novo material?")){
+        novoMaterial.classList.remove("hidden");
+      }
+    }
+
+    stopScanner();
+  });
+}
+
+function stopScanner(){
+  try{ scanner?.stop(); }catch{}
+}
+
+function confirmarNovo(){
+  nome.value = novoNome.value;
+  qtd.value = novoQtd.value;
+  novoMaterial.classList.add("hidden");
+}
+
+// ===== CONFIG =====
+function abrirConfig(){
+  mostrar('config');
+}
+
+function trocarTema(){
+  document.body.classList.toggle("light");
+}
+
+let codigoGerado;
+
+function enviarSMS(){
+  codigoGerado = Math.floor(1000 + Math.random()*9000);
+  alert("Código SMS (simulado): " + codigoGerado);
+}
+
+function confirmarSenha(){
+  if(codigoSMS.value == codigoGerado){
+    let u = usuarios.find(x=>x.user===localStorage.getItem('logado'));
+    u.pass = novaSenha.value;
+    localStorage.setItem('usuarios', JSON.stringify(usuarios));
+    alert("Senha alterada");
+  } else {
+    alert("Código inválido");
+  }
+}
+</script>
+
+</body>
+</html>
